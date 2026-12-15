@@ -64,16 +64,34 @@ function normalizeAward(award) {
     throw new RangeError("award.year must be an integer between 2000 and 2100.");
   }
   let organization = null;
-  if (award.organization !== undefined && award.organization !== null) {
+  if (
+    award.organization !== undefined &&
+    award.organization !== null &&
+    String(award.organization).trim().length > 0
+  ) {
     organization = requireNonBlank(award.organization, "award.organization");
   }
   return Object.freeze({ title, year: award.year, organization });
 }
 
+function assertAuthorizedSession(session, actionName) {
+  if (!session || typeof session.isAuthenticated !== "function") {
+    throw new TypeError("A valid admin session is required.");
+  }
+  if (typeof session.requireAdmin === "function") {
+    session.requireAdmin(actionName);
+    return;
+  }
+  if (!session.isAuthenticated()) {
+    throw new Error(`관리자 인증이 필요합니다: ${actionName}.`);
+  }
+}
+
 /**
  * 개별 포트폴리오 프로젝트 도메인 객체.
- * - private 필드(#)와 생성자 검증으로 프로젝트 불변식을 보장한다.
- * - UI DOM에 직접 의존하지 않고, 카드/팝업/언어 분류에 필요한 계약 메서드만 제공한다.
+ * - 모든 필드는 private(#)으로 은닉되어 외부에서 직접 변경할 수 없다.
+ * - 관리자 인증 세션이 있을 때만 update()를 통해 수정 가능하며,
+ *   모든 변경 후보값을 먼저 검증한 뒤 원자적으로 커밋한다(실패 원자성).
  */
 export class Project {
   #id;
@@ -147,6 +165,65 @@ export class Project {
 
   get award() {
     return this.#award ? { ...this.#award } : null;
+  }
+
+  /**
+   * 관리자 권한으로 프로젝트 내용을 수정한다.
+   * 1) 권한 검사 → 2) 모든 후보값 검증 → 3) 통과 시에만 내부 필드 커밋 (실패 원자성)
+   */
+  update(changes, adminSession) {
+    assertAuthorizedSession(adminSession, "프로젝트 수정");
+    if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+      throw new TypeError("changes must be an object.");
+    }
+    if (changes.id !== undefined && changes.id !== this.#id) {
+      throw new RangeError("Project id cannot be changed after creation.");
+    }
+
+    const nextTitle =
+      changes.title !== undefined
+        ? requireNonBlank(changes.title, "title")
+        : this.#title;
+    const nextCategory =
+      changes.category !== undefined
+        ? requireNonBlank(changes.category, "category")
+        : this.#category;
+    const nextSummary =
+      changes.summary !== undefined
+        ? requireNonBlank(changes.summary, "summary")
+        : this.#summary;
+    const nextDescription =
+      changes.description !== undefined
+        ? changes.description === null
+          ? nextSummary
+          : requireNonBlank(changes.description, "description")
+        : this.#description;
+    const nextTechStack =
+      changes.techStack !== undefined
+        ? normalizeTechStack(changes.techStack)
+        : this.#techStack;
+    const nextPrimaryLanguage =
+      changes.primaryLanguage !== undefined
+        ? requireNonBlank(changes.primaryLanguage, "primaryLanguage")
+        : this.#primaryLanguage;
+    const nextRepoUrl =
+      changes.repoUrl !== undefined
+        ? requireValidRepoUrl(changes.repoUrl)
+        : this.#repoUrl;
+    const nextAward =
+      changes.award !== undefined
+        ? normalizeAward(changes.award)
+        : this.#award;
+
+    // 모든 검증 통과 후 원자적 커밋
+    this.#title = nextTitle;
+    this.#category = nextCategory;
+    this.#summary = nextSummary;
+    this.#description = nextDescription;
+    this.#techStack = nextTechStack;
+    this.#primaryLanguage = nextPrimaryLanguage;
+    this.#repoUrl = nextRepoUrl;
+    this.#award = nextAward;
   }
 
   // --- Duck-typing 계약 메서드 ---

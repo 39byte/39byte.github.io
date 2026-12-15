@@ -3,10 +3,17 @@ import assert from "node:assert/strict";
 
 import { Profile } from "../src/domain/Profile.js";
 import { Project } from "../src/domain/Project.js";
+import { AdminSession } from "../src/domain/AdminSession.js";
 import { ProjectCatalog, ALL_LANGUAGES } from "../src/domain/ProjectCatalog.js";
 import { LanguageFilter } from "../src/domain/LanguageFilter.js";
-import { FilterChip } from "../src/ui/FilterChip.js";
-import { ProjectModal } from "../src/ui/ProjectModal.js";
+import { BaseChip } from "../src/ui/BaseChip.js";
+import { LanguageFilterChip } from "../src/ui/LanguageFilterChip.js";
+import { AdminLoginChip } from "../src/ui/AdminLoginChip.js";
+import { BaseModal } from "../src/ui/BaseModal.js";
+import { ProjectDetailModal } from "../src/ui/ProjectDetailModal.js";
+import { AdminLoginModal } from "../src/ui/AdminLoginModal.js";
+import { ProjectFormModal } from "../src/ui/ProjectFormModal.js";
+import { ProjectCard } from "../src/ui/ProjectCard.js";
 import {
   createInitialProfile,
   createInitialProjects,
@@ -26,19 +33,19 @@ describe("1. 정상 동작 (Normal Behavior)", () => {
       "JavaScript",
     ]);
     assert.deepEqual(
-      filter.chips.map((c) => c.label),
+      filter.chips.map((c) => c.displayLabel),
       ["전체 (5)", "TypeScript (2)", "Python (2)", "JavaScript (1)"]
     );
     assert.equal(filter.selectedLanguage, ALL_LANGUAGES);
   });
 
-  it("FilterChip 클릭으로 언어별 필터링과 단일 선택 규칙이 동작하고 reset()으로 전체 복원된다", () => {
+  it("LanguageFilterChip 클릭으로 언어별 필터링과 단일 선택 규칙이 동작하고 reset()으로 전체 복원된다", () => {
     const catalog = new ProjectCatalog(createInitialProjects());
     const filter = new LanguageFilter(catalog);
 
     const pythonChip = filter.chips.find((c) => c.language === "Python");
-    assert.ok(pythonChip);
-    pythonChip.click();
+    assert.ok(pythonChip instanceof BaseChip);
+    assert.equal(pythonChip.click(), true);
 
     assert.equal(filter.selectedLanguage, "Python");
     assert.deepEqual(
@@ -54,10 +61,11 @@ describe("1. 정상 동작 (Normal Behavior)", () => {
     assert.equal(restored.length, 5);
   });
 
-  it("ProjectModal.openById()가 ID로 프로젝트를 조회해 상세 팝업을 열고 close()로 닫는다", () => {
+  it("ProjectDetailModal.openById()가 ID로 프로젝트를 조회해 상세 팝업을 열고 close()로 닫는다", () => {
     const catalog = new ProjectCatalog(createInitialProjects());
-    const modal = new ProjectModal(catalog);
+    const modal = new ProjectDetailModal(catalog);
 
+    assert.ok(modal instanceof BaseModal);
     assert.equal(modal.isOpen, false);
     const view = modal.openById("gnn-fake-review");
 
@@ -109,9 +117,15 @@ describe("2. 경계 및 예외 상황 (Boundary & Invalid Requests)", () => {
     assert.deepEqual(catalog.getAwardedProjects(), []);
   });
 
-  it("잘못된 FilterChip 인자와 Profile 빈 값을 거부한다", () => {
-    assert.throws(() => new FilterChip({ language: "   ", count: 1 }), TypeError);
-    assert.throws(() => new FilterChip({ language: "Python", count: -1 }), RangeError);
+  it("잘못된 LanguageFilterChip 인자와 Profile 빈 값을 거부한다", () => {
+    assert.throws(
+      () => new LanguageFilterChip({ language: "   ", count: 1 }),
+      TypeError
+    );
+    assert.throws(
+      () => new LanguageFilterChip({ language: "Python", count: -1 }),
+      RangeError
+    );
     assert.throws(
       () =>
         new Profile({
@@ -191,9 +205,9 @@ describe("3. 상태 유지·실패 원자성 및 방어적 복사 (State Preserv
     );
   });
 
-  it("열려 있는 ProjectModal에 없는 ID나 계약 위반 객체를 전달해도 기존 팝업 상태가 유지된다", () => {
+  it("열려 있는 ProjectDetailModal에 없는 ID나 계약 위반 객체를 전달해도 기존 팝업 상태가 유지된다", () => {
     const catalog = new ProjectCatalog(createInitialProjects());
-    const modal = new ProjectModal(catalog);
+    const modal = new ProjectDetailModal(catalog);
 
     modal.openById("party-tycoon");
     assert.throws(() => modal.openById("non-existent"), /Project not found/);
@@ -204,7 +218,16 @@ describe("3. 상태 유지·실패 원자성 및 방어적 복사 (State Preserv
   });
 });
 
-describe("4. 덕타이핑 계약 및 확장성 (Duck Typing & Extension)", () => {
+describe("4. 추상 클래스 상속 계층 및 덕타이핑 (Inheritance & Duck Typing)", () => {
+  it("추상 클래스 BaseChip과 BaseModal은 직접 인스턴스화할 수 없다", () => {
+    assert.throws(() => new BaseChip({ label: "추상칩" }), TypeError);
+    assert.throws(() => new BaseModal(), TypeError);
+
+    class IncompleteChip extends BaseChip {}
+    const incomplete = new IncompleteChip({ label: "미구현" });
+    assert.throws(() => incomplete.click(), /must implement onClick/);
+  });
+
   it("Project를 상속하지 않은 객체라도 계약 메서드를 구현하면 카탈로그·필터·팝업과 협력한다", () => {
     const catalog = new ProjectCatalog(createInitialProjects());
     const duckTypedStudyItem = {
@@ -217,7 +240,8 @@ describe("4. 덕타이핑 계약 및 확장성 (Duck Typing & Extension)", () =>
         title: "객체지향 실습 기록",
         category: "학습 기록",
         summary: "Java와 Python 객체 모델 비교 정리",
-        description: "덕타이핑 계약(toDetailView)만으로 모달과 협력하는 별도 타입 객체.",
+        description:
+          "덕타이핑 계약(toDetailView)만으로 모달과 협력하는 별도 타입 객체.",
         primaryLanguage: "Java",
         techStack: ["Java", "Python"],
         repoUrl: "https://github.com/39byte",
@@ -227,7 +251,7 @@ describe("4. 덕타이핑 계약 및 확장성 (Duck Typing & Extension)", () =>
 
     catalog.add(duckTypedStudyItem);
     const filter = new LanguageFilter(catalog);
-    const modal = new ProjectModal(catalog);
+    const modal = new ProjectDetailModal(catalog);
 
     assert.equal(catalog.getLanguages().includes("Java"), true);
     assert.equal(filter.select("Java").length, 1);
@@ -236,35 +260,184 @@ describe("4. 덕타이핑 계약 및 확장성 (Duck Typing & Extension)", () =>
     assert.equal(view.title, "객체지향 실습 기록");
     assert.equal(modal.isOpen, true);
   });
+});
 
-  it("수상 이력이 있는 새 프로젝트를 추가하면 기존 로직 수정 없이 수상 내역과 언어 칩에 자동 반영된다", () => {
+describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Admin Mode & Security)", () => {
+  it("공개 환경(enabled=false)에서는 AdminLoginChip이 비활성화되고 로그인·추가·수정 요청이 모두 거부된다", () => {
+    const session = new AdminSession({ enabled: false });
     const catalog = new ProjectCatalog(createInitialProjects());
-    const filter = new LanguageFilter(catalog);
+    const loginModal = new AdminLoginModal(session);
+    let loginRequested = false;
 
-    const awardedProject = new Project({
-      id: "hufs-ai-hackathon",
-      title: "HUFS AI 해커톤 출품작",
-      category: "해커톤",
-      summary: "그래프 탐색 기반 추천 데모.",
-      primaryLanguage: "Go",
-      techStack: ["Go", "Docker"],
-      repoUrl: "https://github.com/39byte/hufs-ai-hackathon",
-      award: {
-        title: "최우수상",
-        year: 2026,
-        organization: "한국외국어대학교",
+    const adminChip = new AdminLoginChip({
+      adminSession: session,
+      onRequestLogin: () => {
+        loginRequested = true;
       },
     });
 
-    catalog.add(awardedProject);
-    filter.rebuildChips();
+    assert.ok(adminChip instanceof BaseChip);
+    assert.equal(adminChip.isDisabled, true);
+    assert.equal(adminChip.click(), false);
+    assert.equal(loginRequested, false);
 
-    const awarded = catalog.getAwardedProjects();
-    assert.equal(awarded.length, 1);
-    assert.equal(awarded[0].id, "hufs-ai-hackathon");
-    assert.equal(awarded[0].award.title, "최우수상");
+    assert.throws(() => session.login("dev-admin"), /비활성화/);
+    assert.throws(() => loginModal.open(), /비활성화/);
+    assert.throws(
+      () => catalog.updateAsAdmin("party-tycoon", { title: "변조" }, session),
+      /비활성화/
+    );
+    assert.equal(catalog.findById("party-tycoon").title, "정당 키우기");
+  });
 
-    assert.equal(filter.chips.some((c) => c.language === "Go" && c.count === 1), true);
-    assert.equal(filter.select("Go")[0].id, "hufs-ai-hackathon");
+  it("로컬 활성 환경에서 틀린 비밀번호는 거부되며, 로그인 성공 후 로그아웃까지 상태가 일관되게 전이된다", () => {
+    const session = new AdminSession({ enabled: true, passcode: "dev-admin" });
+    const loginModal = new AdminLoginModal(session);
+    const adminChip = new AdminLoginChip({
+      adminSession: session,
+      onRequestLogin: () => loginModal.open(),
+    });
+
+    assert.equal(adminChip.isDisabled, false);
+    assert.equal(adminChip.label, "관리자");
+
+    adminChip.click();
+    assert.equal(loginModal.isOpen, true);
+
+    assert.throws(() => loginModal.submitPasscode("wrong-pass"), /일치하지/);
+    assert.equal(session.isAuthenticated(), false);
+    assert.equal(loginModal.isOpen, true);
+    assert.ok(loginModal.errorMessage);
+
+    assert.equal(loginModal.submitPasscode("dev-admin"), true);
+    assert.equal(session.isAuthenticated(), true);
+    assert.equal(loginModal.isOpen, false);
+
+    adminChip.syncWithSession();
+    assert.equal(adminChip.label, "관리자 로그아웃");
+
+    adminChip.click();
+    assert.equal(session.isAuthenticated(), false);
+    adminChip.syncWithSession();
+    assert.equal(adminChip.label, "관리자");
+  });
+
+  it("Project.update()는 권한 없는 수정과 부분 오류 수정을 거부하며 실패 원자성을 보장한다", () => {
+    const session = new AdminSession({ enabled: true, passcode: "dev-admin" });
+    const catalog = new ProjectCatalog(createInitialProjects());
+    const target = catalog.findById("party-tycoon");
+
+    // 1. 미인증 상태 수정 거부
+    assert.throws(
+      () => target.update({ title: "무단 수정" }, session),
+      /관리자 인증/
+    );
+    assert.equal(target.title, "정당 키우기");
+
+    // 2. 인증 후에도 부분 오류(제목은 정상, URL은 잘못됨) 시 원자적으로 거부되어 제목도 유지
+    session.login("dev-admin");
+    assert.throws(
+      () =>
+        target.update(
+          { title: "변경되면 안 되는 제목", repoUrl: "javascript:alert(1)" },
+          session
+        ),
+      TypeError
+    );
+    assert.equal(target.title, "정당 키우기");
+    assert.equal(target.repoUrl, "https://github.com/39byte/Party_Tycoon");
+
+    // 3. 고유 ID 변경 거부
+    assert.throws(
+      () => target.update({ id: "another-id" }, session),
+      RangeError
+    );
+    assert.equal(target.id, "party-tycoon");
+  });
+
+  it("관리자 모드에서 ProjectFormModal로 프로젝트를 추가·수정하면 카탈로그·언어칩·수상 내역에 자동 반영된다", () => {
+    const session = new AdminSession({ enabled: true, passcode: "dev-admin" });
+    const catalog = new ProjectCatalog(createInitialProjects());
+    const filter = new LanguageFilter(catalog);
+
+    const formModal = new ProjectFormModal({
+      adminSession: session,
+      onCreate: (project) => {
+        const added = catalog.addAsAdmin(project, session);
+        filter.rebuildChips();
+        return added;
+      },
+      onUpdate: (id, changes) => {
+        const updated = catalog.updateAsAdmin(id, changes, session);
+        filter.rebuildChips();
+        return updated;
+      },
+    });
+
+    assert.ok(formModal instanceof BaseModal);
+    // 비관리자 상태에서 카드 연필 버튼 미표시 & 추가 팝업 거부
+    const cardBeforeLogin = new ProjectCard(catalog.findById("party-tycoon"), {
+      onSelect: () => {},
+      isAdmin: session.isAuthenticated(),
+      onEdit: () => {},
+    });
+    assert.equal(cardBeforeLogin.showsEditButton, false);
+    assert.throws(() => formModal.openForCreate(), /관리자 인증/);
+
+    // 로그인 후 프로젝트 추가 (수상 포함 + 새 언어 Go)
+    session.login("dev-admin");
+    formModal.openForCreate();
+    assert.equal(formModal.mode, "create");
+    formModal.submitFormData({
+      id: "hufs-ai-hackathon",
+      title: "HUFS AI 해커톤 출품작",
+      category: "해커톤",
+      primaryLanguage: "Go",
+      techStack: "Go, Docker",
+      summary: "그래프 탐색 기반 추천 데모.",
+      description: "실시간 추천 백엔드 데모.",
+      repoUrl: "https://github.com/39byte/hufs-ai-hackathon",
+      awardTitle: "최우수상",
+      awardYear: "2026",
+      awardOrganization: "한국외국어대학교",
+    });
+
+    assert.equal(formModal.isOpen, false);
+    assert.equal(catalog.count(), 6);
+    assert.equal(catalog.getAwardedProjects().length, 1);
+    assert.equal(
+      filter.chips.some((c) => c.language === "Go" && c.count === 1),
+      true
+    );
+
+    // 관리자 모드 카드 연필 버튼 표시 + 수정 팝업으로 기존 프로젝트 내용 수정
+    const target = catalog.findById("party-tycoon");
+    const cardAfterLogin = new ProjectCard(target, {
+      onSelect: () => {},
+      isAdmin: session.isAuthenticated(),
+      onEdit: () => {},
+    });
+    assert.equal(cardAfterLogin.showsEditButton, true);
+
+    formModal.openForEdit(target);
+    assert.equal(formModal.mode, "edit");
+    assert.equal(formModal.editingProjectId, "party-tycoon");
+
+    formModal.submitFormData({
+      id: "party-tycoon",
+      title: "정당 키우기 v2",
+      category: "게임",
+      primaryLanguage: "JavaScript",
+      techStack: "JavaScript, HTML, CSS",
+      summary: "턴제 정치 시뮬레이션 웹 게임 개편판.",
+      description: "UI와 밸런스를 개선한 버전.",
+      repoUrl: "https://github.com/39byte/Party_Tycoon",
+      awardTitle: "",
+      awardYear: "",
+      awardOrganization: "",
+    });
+
+    assert.equal(target.title, "정당 키우기 v2");
+    assert.deepEqual(target.techStack, ["JavaScript", "HTML", "CSS"]);
   });
 });

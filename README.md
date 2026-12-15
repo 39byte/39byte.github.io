@@ -1,6 +1,6 @@
 # 한지원의 포트폴리오: 객체지향 프로그래밍 2차 과제
 
-1차 과제에서 정적 HTML 단일 파일로 제작한 개인 포트폴리오를 **JavaScript 객체지향 설계**(ES Modules)로 리팩터링하고, **주 사용 언어별 분류칩 필터**, **프로젝트 상세 팝업**, **수상 내역 자동 파생 표시** 기능을 추가한 프로젝트이다.
+1차 과제에서 정적 HTML 단일 파일로 제작한 개인 포트폴리오를 **JavaScript 객체지향 설계**(ES Modules)로 리팩터링하고, **주 사용 언어별 분류칩 필터**, **프로젝트 상세 팝업**, **수상 내역 자동 파생 표시**, **로컬 테스트 전용 관리자 추가·수정 모드**를 구현한 프로젝트이다.
 
 - **개선 전 비교 기준**: `main` 브랜치 커밋 `f88bd2a` (단일 정적 `index.html`, 인터랙션 없음)
 - **개선 후 작업 브랜치**: `feat/oop-portfolio`
@@ -10,15 +10,17 @@
 ## 실행 및 검증 방법
 
 ### 1) 브라우저 실행
-GitHub Pages에 게시하거나, 로컬에서 정적 HTTP 서버를 실행해 브라우저로 확인한다. (`<script type="module">`은 브라우저 보안 정책상 `file://` 대신 HTTP 서버 환경에서 실행해야 한다.)
+GitHub Pages에 게시하거나, 로컬에서 정적 HTTP 서버를 실행해 브라우저로 확인한다. (`<script type="module">`은 브라우저 보안 정책상 `file://` 직접 열기 대신 HTTP 서버 환경에서 실행해야 한다.)
 
 ```bash
 python -m http.server 8000
 # 브라우저에서 http://localhost:8000 접속
 ```
 
+- **관리자 모드 보안 정책**: 공개 환경(GitHub Pages)에서는 화면 우상단의 관리자 버튼이 비활성화(`disabled`)되어 기능을 사용할 수 없다. 로컬(`localhost` / `127.0.0.1`)에서만 `.gitignore`에 등록된 `src/config/admin.local.js`를 통해 관리자 로그인과 프로젝트 추가·수정을 테스트할 수 있다.
+
 ### 2) 자동 동작 검증 테스트 실행
-Node.js 내장 테스트 러너(`node:test`, 외부 패키지 의존성 없음)로 12개 검증 케이스를 실행한다.
+Node.js 내장 테스트 러너(`node:test`, 외부 패키지 의존성 없음)로 16개 검증 케이스를 실행한다.
 
 ```bash
 node --test tests/portfolio.test.mjs
@@ -26,23 +28,29 @@ node --test tests/portfolio.test.mjs
 
 ### 주요 코드 구조
 ```text
-├── index.html                   # 시맨틱 마크업 및 상세 팝업 다이얼로그 구조
-├── styles.css                   # 스타일시트 (분류칩·카드·모달·빈 상태 UI)
+├── index.html                        # 시맨틱 마크업 및 관리자 버튼·모달 호스트 슬롯
+├── styles.css                        # 스타일시트 (칩·카드·연필 수정 버튼·공통 모달·폼 UI)
 ├── src/
 │   ├── domain/
-│   │   ├── Profile.js           # 소유자 기본 정보 불변 값 객체
-│   │   ├── Project.js           # 개별 프로젝트 도메인 객체 (불변식·계약 메서드)
-│   │   ├── ProjectCatalog.js    # 프로젝트 저장소 (중복 ID 차단·스냅샷 반환·파생 조회)
-│   │   └── LanguageFilter.js    # 언어 필터 상태 및 단일 선택 규칙 조율
+│   │   ├── Profile.js                # 소유자 기본 정보 불변 값 객체
+│   │   ├── AdminSession.js           # 관리자 활성화·인증 상태 캡슐화 및 구독 알림
+│   │   ├── Project.js                # 개별 프로젝트 도메인 객체 (private 필드·update 가드)
+│   │   ├── ProjectCatalog.js         # 프로젝트 저장소 (중복 ID 차단·관리자 추가/수정·파생 조회)
+│   │   └── LanguageFilter.js         # 언어 필터 상태 및 단일 선택 규칙 조율
 │   ├── ui/
-│   │   ├── FilterChip.js        # 통일된 언어 분류칩 객체
-│   │   ├── ProjectCard.js       # 통일된 프로젝트 카드 UI 객체
-│   │   ├── ProjectModal.js      # 프로젝트 상세 팝업 객체 (생성자 주입·덕타이핑)
-│   │   └── PortfolioView.js     # 프로필·프로젝트·수상 내역 화면 렌더링
-│   ├── data/portfolioData.js    # 초기 프로필 및 5개 프로젝트 데이터 팩토리
-│   ├── PortfolioApp.js          # Composition Root (객체 생성 및 의존성 조립)
-│   └── main.js                  # 브라우저 진입점
-└── tests/portfolio.test.mjs     # 정상·경계·상태 유지·덕타이핑·확장 자동 테스트
+│   │   ├── BaseChip.js               # 최상위 추상 칩 UI 클래스 (공통 .chip 뼈대·Template Method)
+│   │   ├── LanguageFilterChip.js     # BaseChip 상속: 언어 분류칩 (개수 배지·선택 상태)
+│   │   ├── AdminLoginChip.js         # BaseChip 상속: 우상단 관리자 로그인/로그아웃 버튼
+│   │   ├── BaseModal.js              # 최상위 추상 팝업 UI 클래스 (프레임·ESC·포커스 복원)
+│   │   ├── ProjectDetailModal.js     # BaseModal 상속: 프로젝트 상세 팝업 (덕타이핑)
+│   │   ├── AdminLoginModal.js        # BaseModal 상속: 관리자 로그인 팝업
+│   │   ├── ProjectFormModal.js       # BaseModal 상속: 프로젝트 추가/수정 겸용 폼 팝업
+│   │   ├── ProjectCard.js            # 프로젝트 카드 UI (관리자 모드 시 우상단 연필 버튼 포함)
+│   │   └── PortfolioView.js          # 프로필·관리자 추가 버튼·프로젝트·수상 내역 렌더링
+│   ├── data/portfolioData.js         # 초기 프로필 및 5개 프로젝트 데이터 팩토리
+│   ├── PortfolioApp.js               # Composition Root (객체 생성 및 의존성 조립)
+│   └── main.js                       # 브라우저 진입점 (로컬 호스트에서만 admin.local.js 로드)
+└── tests/portfolio.test.mjs          # 정상·경계·상태 유지·추상 상속·관리자 권한 자동 테스트
 ```
 
 ---
@@ -52,13 +60,14 @@ node --test tests/portfolio.test.mjs
 ### 이전 방식의 한계 (`main` 브랜치 `f88bd2a`)
 - 프로필·프로젝트 5개가 `index.html` 마크업에 정적으로 하드코딩되어 있어, 프로젝트를 추가하거나 수정할 때 HTML 태그 구조를 반복 작성해야 했다.
 - 카드 클릭 시 외부 GitHub 링크로 즉시 이동해 페이지 안에서 프로젝트 상세 설명이나 전체 기술 스택을 살펴보기 어려웠다.
-- 주 사용 언어별 분류 기능이나 수상 내역 표시 섹션이 없었고, 이후 데이터를 추가해도 검증 규칙(빈 제목, 잘못된 URL, 중복 ID 등)을 강제할 장치가 없었다.
+- 주 사용 언어별 분류 기능이나 수상 내역 표시 섹션이 없었고, 이후 데이터를 추가·수정할 때 검증 규칙(빈 제목, 잘못된 URL, 중복 ID 등)이나 권한을 강제할 장치가 없었다.
 
 ### 개선한 기능
 1. **프로젝트·프로필의 객체화 및 단일 저장소 관리**: 개인 기본 정보(`Profile`)와 프로젝트(`Project`)를 검증 규칙을 가진 객체로 모델링하고, `ProjectCatalog`가 단일 진실 공급원(Single Source of Truth)으로 관리한다.
-2. **주 사용 언어별 분류칩 필터** (`LanguageFilter` + `FilterChip`): 카탈로그에서 각 프로젝트의 주 사용 언어를 자동 수집해 동일한 형태·동작의 분류칩(`전체`, `TypeScript`, `Python`, `JavaScript`)을 생성하고 단일 선택 규칙으로 필터링한다.
-3. **프로젝트 상세 팝업** (`ProjectModal`): 프로젝트 카드 클릭 시 고유 `id`를 전달받아 저장소에서 조회한 뒤 상세 설명·기술 스택·수상 정보·저장소 링크를 모달로 표시한다.
+2. **주 사용 언어별 분류칩 필터** (`LanguageFilter` + `LanguageFilterChip`): 카탈로그에서 각 프로젝트의 주 사용 언어를 자동 수집해 동일한 형태·동작의 분류칩(`전체`, `TypeScript`, `Python`, `JavaScript`)을 생성하고 단일 선택 규칙으로 필터링한다.
+3. **프로젝트 상세 팝업** (`ProjectDetailModal`): 프로젝트 카드 클릭 시 고유 `id`를 전달받아 저장소에서 조회한 뒤 상세 설명·기술 스택·수상 정보·저장소 링크를 모달로 표시한다.
 4. **수상 내역 자동 파생 표시**: 별도 수상 목록을 중복 관리하지 않고 `ProjectCatalog.getAwardedProjects()`가 수상 정보가 있는 프로젝트만 필터링해 표시한다. (현재 5개 프로젝트는 수상 정보가 비어 있어 빈 상태 안내를 표시하며, 수상 이력이 있는 프로젝트를 추가하면 코드 수정 없이 자동 반영된다.)
+5. **보안 격리된 관리자 추가·수정 모드** (`AdminSession`, `AdminLoginChip`, `AdminLoginModal`, `ProjectFormModal`): 각 프로젝트의 모든 필드를 `private`으로 보호하되, 로컬 테스트 환경에서 관리자 인증을 통과한 경우에만 프로젝트 추가 버튼과 카드 우상단 연필(수정) 버튼이 나타나 프로젝트를 추가·수정할 수 있다.
 
 ---
 
@@ -69,42 +78,66 @@ node --test tests/portfolio.test.mjs
 | 객체(클래스) | 주요 상태 (`#private`) | 핵심 책임 (동작·규칙) | 협력 객체 |
 |---|---|---|---|
 | `Profile` | `#name`, `#school`, `#skills` 등 | 기본 정보 검증 및 불변 보관, 배열 복사본 반환 | 없음 |
-| `Project` | `#id`, `#title`, `#summary`, `#techStack`, `#primaryLanguage`, `#repoUrl`, `#award` | 생성 시 불변식 검증, `getPrimaryLanguage()`, `matchesLanguage()`, `hasAward()`, `toCardView()`, `toDetailView()` 제공 | 없음 |
-| `ProjectCatalog` | `#items`, `#indexById` | 중복 ID 등록 차단, `findById(id)`, `getLanguages()`, `filterByLanguage(lang)`, `getAwardedProjects()`, 스냅샷 반환 | 덕타이핑 항목(`Project` 등) |
-| `FilterChip` | `#language`, `#count`, `#selected`, `#element` | 분류칩 UI·접근성(`aria-pressed`) 통일, 자기 상태만 갱신, 클릭 시 콜백 호출 | `onSelect` 콜백 |
-| `LanguageFilter` | `#catalog`, `#selectedLanguage`, `#chips` | 카탈로그 언어로 칩 생성, 없는 언어 선택 거부(상태 유지), 단일 선택 불변식 유지 | `ProjectCatalog`, `FilterChip` |
-| `ProjectCard` | `#item`, `#onSelect` | `toCardView()`로 통일된 카드 렌더링, 클릭 시 `id` 전달 | `onSelect` 콜백 |
-| `ProjectModal` | `#projectSource`, `#isOpen`, `#currentView` | `openById(id)` 조회 후 `toDetailView()` 덕타이핑으로 팝업 표시, 잘못된 요청 거부 및 기존 상태 보존 | `ProjectCatalog`(주입) |
-| `PortfolioApp` | `#profile`, `#catalog`, `#filter`, `#modal`, `#view` | 객체 생성·의존성 주입(Composition Root), 필터 변경과 팝업 열기 흐름 조율 | 위 객체 전체 |
+| `AdminSession` | `#enabled`, `#isAdmin`, `#passcode` | 관리자 활성화·인증 상태 캡슐화, `login()`, `logout()`, `requireAdmin()`, 상태 변경 구독 알림 | 없음 |
+| `Project` | `#id`, `#title`, `#summary`, `#techStack`, `#primaryLanguage`, `#repoUrl`, `#award` | 생성 시 불변식 검증, 관리자 전용 `update(changes, session)`(실패 원자성), 덕타이핑 메서드 제공 | `AdminSession`(검증 시) |
+| `ProjectCatalog` | `#items`, `#indexById` | 중복 ID 등록 차단, `addAsAdmin()`, `updateAsAdmin()`, `findById()`, `getLanguages()`, `filterByLanguage()`, `getAwardedProjects()` | `Project`, `AdminSession` |
+| `LanguageFilter` | `#catalog`, `#selectedLanguage`, `#chips` | 카탈로그 언어로 칩 생성, 없는 언어 선택 거부(상태 유지), 단일 선택 불변식 유지 | `ProjectCatalog`, `LanguageFilterChip` |
+| `BaseChip` (추상) | `#label`, `#disabled`, `#element` | 공통 `.chip` 버튼 뼈대 생성(`render()`), 비활성화 제어, 자식 훅(`onClick`, `renderAccessory`, `syncElement`) 호출 | 없음 |
+| `LanguageFilterChip` | `#count`, `#selected`, `#onSelect` | `BaseChip` 상속, 개수 배지와 `aria-pressed` 선택 상태 및 언어 필터 클릭 동작 오버라이딩 | `onSelect` 콜백 |
+| `AdminLoginChip` | `#session`, `#onRequestLogin` | `BaseChip` 상속, 우상단 배치, 공개 환경 비활성화 및 로그인/로그아웃 라벨·동작 오버라이딩 | `AdminSession` |
+| `BaseModal` (추상) | `#isOpen`, `#backdropEl`, `#lastFocusedEl` | 공통 팝업 프레임·닫기 버튼·ESC/바깥 클릭·포커스 복원 구현, 자식 훅(`getDialogTitle`, `renderBody`) 호출 | 없음 |
+| `ProjectDetailModal` | `#projectSource`, `#currentView` | `BaseModal` 상속, `openById(id)` 조회 후 `toDetailView()` 덕타이핑으로 프로젝트 상세 표시 | `ProjectCatalog`(주입) |
+| `AdminLoginModal` | `#session`, `#errorMessage` | `BaseModal` 상속, 비밀번호 입력 폼과 로그인 인증 요청 처리 | `AdminSession` |
+| `ProjectFormModal` | `#session`, `#mode`, `#editingView` | `BaseModal` 상속, `openForCreate()`(빈 폼) / `openForEdit(project)`(기존 내용 채움) 추가·수정 폼 처리 | `AdminSession`, `Project` |
+| `ProjectCard` | `#item`, `#isAdmin`, `#onSelect`, `#onEdit` | `toCardView()` 기반 통일된 카드 렌더링, 관리자 모드 시 우상단 연필(수정) 버튼 표시 | `onSelect`, `onEdit` 콜백 |
+| `PortfolioApp` | 각 도메인·UI 객체 참조 | Composition Root, 의존성 주입, 관리자 상태 변경 및 추가/수정 시 전체 UI 재동기화 | 위 객체 전체 |
 
-### 협력 흐름도
+### 클래스 상속 및 협력 흐름도
 
 ```mermaid
-flowchart LR
-    App["PortfolioApp (Composition Root)"]
-    Cat["ProjectCatalog"]
-    Proj["Project (0..*)"]
-    Filter["LanguageFilter"]
-    Chip["FilterChip (1..*)"]
-    Card["ProjectCard"]
-    Modal["ProjectModal"]
-    View["PortfolioView"]
+flowchart TB
+    subgraph Inheritance["추상 UI 상속 계층 (Template Method)"]
+        BM["BaseModal (추상)"]
+        PDM["ProjectDetailModal"]
+        ALM["AdminLoginModal"]
+        PFM["ProjectFormModal"]
+        BC["BaseChip (추상)"]
+        LFC["LanguageFilterChip"]
+        ALC["AdminLoginChip"]
+        PDM -->|extends| BM
+        ALM -->|extends| BM
+        PFM -->|extends| BM
+        LFC -->|extends| BC
+        ALC -->|extends| BC
+    end
+
+    subgraph Runtime["도메인 및 조율 계층"]
+        App["PortfolioApp (Composition Root)"]
+        Sess["AdminSession"]
+        Cat["ProjectCatalog"]
+        Proj["Project (0..*)"]
+        Filter["LanguageFilter"]
+        View["PortfolioView"]
+        Card["ProjectCard"]
+    end
 
     App -->|생성자 주입| Filter
-    App -->|생성자 주입| Modal
-    App -->|렌더링 요청| View
-    Cat -->|보관·조회| Proj
+    App -->|생성자 주입| PDM
+    App -->|생성자 주입| ALM
+    App -->|생성자 주입| PFM
+    App -->|상태 구독| Sess
+    App -->|렌더링 조율| View
+    Cat -->|보관·권한 검증 수정| Proj
     Filter -->|언어 목록·필터링| Cat
-    Filter -->|생성·단일 선택 동기화| Chip
-    Chip -->|클릭 시 select 요청| Filter
-    Card -->|클릭 시 projectId 전달| App
-    App -->|openById 요청| Modal
-    Modal -->|findById 조회 + toDetailView 호출| Cat
+    Filter -->|생성·동기화| LFC
+    ALC -->|로그인 요청·상태 동기화| Sess
+    Card -->|상세 요청 id / 수정 요청 id| App
 ```
 
 **주요 시나리오별 메시지 흐름**:
-- **언어 필터링**: 사용자 칩 클릭 → `FilterChip.click()` → `LanguageFilter.select(lang)` → `ProjectCatalog.filterByLanguage(lang)` → 모든 `FilterChip.setSelected(...)` 동기화 → `PortfolioApp.renderProjectList(...)` → `PortfolioView.renderProjects(...)`
-- **상세 팝업 열기**: 사용자 카드 클릭 → `ProjectCard`가 `project.id` 전달 → `PortfolioApp.openProjectDetail(id)` → `ProjectModal.openById(id)` → `ProjectCatalog.findById(id)` → 조회 객체의 `toDetailView()` 호출 → 팝업 상태 커밋 및 표시
+- **언어 필터링**: 사용자 칩 클릭 → `LanguageFilterChip.click()` → `LanguageFilter.select(lang)` → `ProjectCatalog.filterByLanguage(lang)` → 모든 `LanguageFilterChip.setSelected(...)` 동기화 → `PortfolioView.renderProjects(...)`
+- **상세 팝업 열기**: 사용자 카드 클릭 → `ProjectCard`가 `project.id` 전달 → `PortfolioApp.openProjectDetail(id)` → `ProjectDetailModal.openById(id)` → `ProjectCatalog.findById(id)` → 조회 객체의 `toDetailView()` 호출 → `BaseModal.show()`로 표시
+- **관리자 로그인 및 추가·수정**: 로컬 우상단 `AdminLoginChip` 클릭 → `AdminLoginModal.open()` → `AdminSession.login(passcode)` → 구독 콜백으로 `+ 프로젝트 추가` 버튼 및 카드 우상단 연필 버튼 표시 → `ProjectFormModal.openForCreate()` / `openForEdit(project)` → `ProjectCatalog.addAsAdmin()` / `updateAsAdmin()` → 언어칩·카드·수상 내역 즉시 갱신
 
 ---
 
@@ -114,30 +147,36 @@ flowchart LR
 1. **캡슐화와 객체 불변식** (Invariants):
    - 모든 도메인·UI 클래스의 내부 상태를 ES private 필드(`#`)로 은닉하고, 생성자에서 공백 문자열·잘못된 URL 프로토콜(`javascript:` 등)·불완전한 수상 객체(제목 공백 또는 연도 누락)를 즉시 거부한다.
    - `Profile.skills`, `Project.techStack`, `ProjectCatalog.getAll()` 등 컬렉션은 **생성 시 복사**(Copy In)와 **반환 시 스냅샷**(Snapshot Out)을 적용해 외부 배열 수정으로 내부 상태가 깨지지 않도록 막았다.
+   - `Project`의 모든 필드는 기본적으로 외부에서 변경할 수 없으며, 오직 인증된 `AdminSession`을 전달한 `update(changes, session)` 호출을 통해서만 검증된 수정이 가능하다.
 2. **실패 원자성** (Failure Atomicity):
-   - `ProjectCatalog.add()`(중복 ID), `LanguageFilter.select()`(미등록 언어), `ProjectModal.openById()`(없는 ID)·`open()`(계약 미충족 객체) 모두 모든 가드 검사를 통과한 뒤에만 상태를 커밋한다. 거부 시 예외를 던지고 직전의 유효 상태를 그대로 유지한다.
-3. **책임 분리와 생성자 주입** (Dependency Injection):
-   - `Project`는 DOM이나 팝업을 직접 알지 못하며 순수 도메인 규칙만 소유한다.
-   - `ProjectModal`과 `LanguageFilter`는 전역 변수 대신 생성자로 저장소(`projectSource`, `catalog`)를 주입받아 결합도를 낮추고, 브라우저 DOM 없이도 Node 환경에서 단독 검증할 수 있게 했다.
-4. **덕타이핑 기반 협력** (Duck Typing):
-   - `ProjectModal`은 `instanceof Project`를 검사하지 않고 `toDetailView()` 메서드 존재와 반환 구조만 확인한다. `ProjectCatalog` 역시 `getPrimaryLanguage()`, `matchesLanguage()`, `hasAward()` 계약만 충족하면 `Project`를 상속하지 않은 별도 객체도 동일하게 분류·필터링·팝업 표시할 수 있다.
+   - `Project.update()`는 권한 검사 후 변경될 모든 후보값을 임시 변수로 먼저 검증하고, 전부 통과한 뒤에만 내부 필드를 일괄 갱신한다. (예: 제목은 정상이고 URL이 잘못된 수정 요청 시 제목까지 기존 값으로 유지된다.)
+   - `ProjectCatalog.add()`(중복 ID), `LanguageFilter.select()`(미등록 언어), `ProjectDetailModal.openById()`(없는 ID)·`open()`(계약 미충족 객체), `AdminSession.login()`(비활성 환경·틀린 비밀번호) 모두 거부 시 직전의 유효 상태를 보존한다.
+3. **추상 클래스 상속과 동적 바인딩** (Inheritance & Template Method):
+   - 팝업 UI(`BaseModal`)와 칩 UI(`BaseChip`)의 공통 외형 뼈대와 이벤트 제어 흐름을 최상위 추상 클래스로 끌어올리고, `new.target` 가드로 직접 인스턴스화를 차단했다.
+   - 각 자식 클래스(`ProjectDetailModal`, `AdminLoginModal`, `ProjectFormModal`, `LanguageFilterChip`, `AdminLoginChip`)는 `getDialogTitle()`, `renderBody()`, `onClick()`, `renderAccessory()` 등 필요한 훅 메서드만 오버라이딩해 UI 일관성과 확장성을 확보했다.
+4. **책임 분리·생성자 주입·덕타이핑** (Collaboration & Duck Typing):
+   - `Project`와 `ProjectCatalog`는 DOM에 전혀 의존하지 않으며, UI 표시와 이벤트 조율은 `PortfolioView`와 `PortfolioApp`이 담당한다.
+   - `ProjectDetailModal`은 `instanceof Project` 대신 `toDetailView()` 계약으로 협력하며, `ProjectCatalog` 역시 `getPrimaryLanguage()`, `matchesLanguage()`, `hasAward()` 계약만 충족하면 별도 타입 객체도 동일하게 처리한다.
 
-### 주요 설계 결정 2가지
-- **결정 1. 전역 배열·전역 함수 대신 `ProjectCatalog` + 생성자 주입 선택**:
-  초기 구상에서는 프로필과 프로젝트 배열을 전역 변수로 두고 수상 내역 필터도 전역 함수로 처리하려 했다. 그러나 전역 가변 배열은 외부에서 규칙을 우회해 중복 ID를 넣거나 배열을 비울 위험이 크고, 팝업·필터가 전역 이름에 강결합된다. `ProjectCatalog`로 저장·검증·파생 조회 책임을 모으고 생성자 주입으로 연결해 불변식 소유자를 하나로 고정했다.
-- **결정 2. 상속(`AwardedProject extends Project`) 대신 조합·덕타이핑 계약 선택**:
-  수상 여부는 프로젝트 생애주기 중 나중에 추가될 수 있는 속성이며, 수상 프로젝트라고 해서 카드·팝업의 핵심 타입 계층이 달라지지는 않는다. 불필요한 서브클래스 분기 대신 `Project` 내부의 선택적 불변 값(`#award`)과 덕타이핑 계약(`toCardView`, `toDetailView`, `hasAward`)으로 확장성을 확보했다.
+### 주요 설계 결정 3가지
+- **결정 1. 전역 변수 대신 `AdminSession` 캡슐화 및 로컬 전용 `.gitignore` 보안 격리**:
+  관리자 상태를 전역 변수로 두면 콘솔에서 우회 수정이 가능하고, 저장소가 `ProjectCatalog` 안에서 DOM 버튼까지 직접 제어하면 도메인·UI 책임이 뒤섞인다. `AdminSession`으로 인증 상태를 캡슐화하고, `src/main.js`가 `localhost`/`127.0.0.1`일 때만 `.gitignore`에 등록된 `src/config/admin.local.js`를 불러오도록 분리해 공개 환경(GitHub Pages)에서는 설정 파일 자체가 존재하지 않고 버튼이 비활성화되도록 했다.
+- **결정 2. UI 뼈대는 상속(`BaseModal`, `BaseChip`), 도메인 확장은 조합·덕타이핑 선택**:
+  팝업과 칩은 명확한 is-a 관계(공통 UI 뼈대 + 하위 기능 확장)이므로 추상 클래스 상속과 Template Method로 중복을 제거했다. 반면 프로젝트의 수상 여부는 생애주기 중 추가·수정될 수 있는 속성이므로 `AwardedProject extends Project` 같은 서브클래스 대신 `Project` 내부 선택 속성(`#award`)과 덕타이핑 계약으로 설계했다.
+- **결정 3. 프로젝트 추가·수정 팝업을 `ProjectFormModal` 단일 하위 클래스로 통합**:
+  추가 팝업과 수정 팝업은 동일한 입력 필드와 검증 흐름을 공유하며 초기값(빈 폼 vs 기존 값 프리필, ID 읽기 전용 여부)과 제출 콜백만 다르다. 불필요한 3단계 상속 깊이 대신 `ProjectFormModal`이 `openForCreate()`와 `openForEdit(project)`를 제공하도록 설계해 중복 코드를 줄였다.
 
 ---
 
 ## 4. 다른 방법과의 비교 (이점·비용·한계)
 
 - **이점**:
-  - 정적 HTML 복사-붙여넣기나 전역 배열+절차적 함수 방식 대비 **데이터와 UI·검증 규칙이 분리**되어, 프로젝트를 하나 추가할 때 `portfolioData.js`에 객체 1개만 추가하면 카드·언어 칩·필터 카운트·팝업·수상 내역이 일관되게 갱신된다.
+  - 정적 HTML 복사-붙여넣기나 전역 배열+절차적 함수 방식 대비 **데이터·권한 규칙·UI 뼈대가 분리**되어, 프로젝트를 추가·수정할 때 카드·언어 칩·필터 카운트·팝업·수상 내역이 일관되게 갱신된다.
+  - 새로운 팝업이나 칩 버튼이 필요할 때 `BaseModal`/`BaseChip`을 상속해 핵심 메서드만 오버라이딩하면 접근성(ESC 닫기, 포커스 복원, `aria-disabled`)과 디자인을 그대로 재사용할 수 있다.
   - 프레임워크나 빌드 도구 없이 순수 ES Modules와 Node 내장 테스트만으로 동작해 GitHub Pages에 바로 게시할 수 있다.
 - **비용**:
-  - 단순 정적 페이지에 비해 파일 수(모듈 10개)와 생성자 검증·스냅샷 복사 코드가 늘어 초기 작성량이 증가한다.
-  - ES Modules 특성상 로컬 확인 시 `file://` 직접 열기가 불가능해 간단한 정적 서버 실행이 필요하다.
+  - 단순 정적 페이지에 비해 모듈 파일 수와 생성자 검증·스냅샷 복사·추상 클래스 보일러플레이트가 늘어 초기 작성량이 증가한다.
+  - ES Modules 특성상 로컬 확인 시 `file://` 직접 열기가 불가능해 간단한 정적 HTTP 서버 실행이 필요하다.
 - **한계**:
-  - JavaScript 덕타이핑은 실행 시점(런타임)에 계약 메서드를 검사하므로, Java 인터페이스나 TypeScript 정적 타입처럼 컴파일 시점에 메서드 오타를 잡지는 못한다. (`ProjectCatalog`/`ProjectModal`의 진입 가드와 자동 테스트로 보완했다.)
-  - 현재 데이터는 클라이언트 코드(`portfolioData.js`)에 정적으로 포함되어 있어, 브라우저에서 사용자가 직접 프로젝트를 영구 추가·저장하는 기능(백엔드/스토리지)은 범위 밖으로 두었다.
+  - JavaScript 덕타이핑과 추상 메서드 가드는 실행 시점(런타임)에 검사되므로, Java나 TypeScript처럼 컴파일 시점에 미구현 메서드나 오타를 잡지는 못한다. (진입 가드와 자동 테스트로 보완했다.)
+  - 정적 프론트엔드 구조이므로 로컬 관리자 모드에서 추가·수정한 내용은 현재 브라우저 세션 메모리에만 반영되며, 새로고침 시 초기 데이터(`portfolioData.js`)로 되돌아간다. (영구 저장을 위한 백엔드/DB 연동은 과제 범위 밖으로 두었다.)

@@ -28,11 +28,23 @@ function assertCatalogItem(item) {
   }
 }
 
+function assertAdminSession(session, actionName) {
+  if (!session || typeof session.isAuthenticated !== "function") {
+    throw new TypeError("A valid admin session is required.");
+  }
+  if (typeof session.requireAdmin === "function") {
+    session.requireAdmin(actionName);
+    return;
+  }
+  if (!session.isAuthenticated()) {
+    throw new Error(`관리자 인증이 필요합니다: ${actionName}.`);
+  }
+}
+
 /**
- * 프로젝트 컬렉션과 조회·필터링 규칙을 소유하는 저장소(Repository) 객체.
- * - 전역 배열 대신 private 저장소(#items)를 관리하며 중복 ID 등록을 거부한다.
- * - 외부에는 항상 복사본(Snapshot)을 반환해 내부 상태 오염을 차단한다.
- * - 덕타이핑 계약(getPrimaryLanguage, matchesLanguage, hasAward)을 통해 항목과 협력한다.
+ * 프로젝트 컬렉션과 조회·필터링·관리자 추가/수정 규칙을 소유하는 저장소(Repository) 객체.
+ * - DOM/UI 렌더링에 직접 의존하지 않고 순수 도메인 저장·검증 책임만 수행한다.
+ * - 관리자 추가/수정 요청 시 AdminSession 권한을 검사하고 실패 원자성을 보장한다.
  */
 export class ProjectCatalog {
   #items = [];
@@ -55,6 +67,25 @@ export class ProjectCatalog {
     }
     this.#items.push(item);
     this.#indexById.set(id, item);
+  }
+
+  addAsAdmin(item, adminSession) {
+    assertAdminSession(adminSession, "프로젝트 추가");
+    this.add(item);
+    return item;
+  }
+
+  updateAsAdmin(id, changes, adminSession) {
+    assertAdminSession(adminSession, "프로젝트 수정");
+    const target = this.findById(id);
+    if (!target) {
+      throw new Error(`Project not found for id: "${id}".`);
+    }
+    if (typeof target.update !== "function") {
+      throw new TypeError("Target item does not support update().");
+    }
+    target.update(changes, adminSession);
+    return target;
   }
 
   count() {

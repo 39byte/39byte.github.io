@@ -6,6 +6,7 @@
   --border: #18181B;
   --accent: #2563EB;
   --on-accent: #FFFFFF;
+  --danger: #DC2626;
   --backdrop: rgba(9, 9, 11, 0.62);
 }
 
@@ -18,6 +19,7 @@
     --border: #FAFAFA;
     --accent: #60A5FA;
     --on-accent: #09090B;
+    --danger: #F87171;
     --backdrop: rgba(0, 0, 0, 0.78);
   }
 }
@@ -88,7 +90,10 @@ header.top .wrap {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: .75rem;
   min-height: 3.5rem;
+  padding-top: .4rem;
+  padding-bottom: .4rem;
 }
 
 .logo {
@@ -98,6 +103,14 @@ header.top .wrap {
   text-decoration: none;
 }
 
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 nav {
   display: flex;
   gap: .25rem;
@@ -105,12 +118,17 @@ nav {
 
 nav a {
   text-decoration: none;
-  padding: .75rem .75rem;
+  padding: .5rem .65rem;
   font-weight: 500;
 }
 
 nav a:hover {
   color: var(--accent);
+}
+
+.admin-slot {
+  display: flex;
+  align-items: center;
 }
 
 .hero {
@@ -182,6 +200,13 @@ nav a:hover {
   box-shadow: 2px 2px 0 var(--border);
 }
 
+.btn.btn-sm {
+  padding: .45rem .9rem;
+  min-height: 38px;
+  font-size: .875rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
 .btn.ghost {
   background: transparent;
   color: var(--fg);
@@ -204,12 +229,25 @@ section h2::before {
   color: var(--accent);
 }
 
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
 .about-bio {
   max-width: 40rem;
   margin: 0;
 }
 
-/* Filter chips */
+/* BaseChip & subclasses */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -241,7 +279,7 @@ section h2::before {
   transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease, color .15s ease;
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 var(--border);
 }
@@ -250,6 +288,18 @@ section h2::before {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: 3px 3px 0 var(--border);
+}
+
+.chip:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.chip-admin {
+  min-height: 34px;
+  padding: .3rem .7rem;
+  font-size: .8125rem;
 }
 
 .chip-count {
@@ -281,19 +331,23 @@ section h2::before {
 }
 
 .card {
+  position: relative;
   width: 100%;
   background: var(--card);
   color: var(--fg);
   border: 2px solid var(--border);
-  padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: .5rem;
   text-align: left;
   text-decoration: none;
   font: inherit;
-  cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.card.award-card {
+  padding: 1.25rem;
+  gap: .5rem;
+  cursor: pointer;
 }
 
 .card:hover {
@@ -301,11 +355,49 @@ section h2::before {
   box-shadow: 4px 4px 0 var(--border);
 }
 
+.card-main {
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  cursor: pointer;
+}
+
+.card-edit-btn {
+  position: absolute;
+  top: .65rem;
+  right: .65rem;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: .95rem;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.card-edit-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: .5rem;
+  padding-right: 2rem;
 }
 
 .card .kind {
@@ -403,7 +495,7 @@ section h2::before {
   color: var(--muted);
 }
 
-/* Project Detail Modal */
+/* BaseModal & subclasses */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -419,7 +511,7 @@ section h2::before {
 }
 
 .modal-dialog {
-  width: min(36rem, 100%);
+  width: min(38rem, 100%);
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   background: var(--card);
@@ -477,7 +569,7 @@ section h2::before {
 }
 
 .modal-title {
-  margin: 0 0 .5rem;
+  margin: 0 0 .75rem;
   font-size: 1.5rem;
   line-height: 1.25;
 }
@@ -520,6 +612,64 @@ section h2::before {
   flex-wrap: wrap;
   gap: .75rem;
   align-items: center;
+}
+
+/* Modal Forms (AdminLoginModal & ProjectFormModal) */
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+}
+
+.form-label {
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.form-input {
+  width: 100%;
+  padding: .55rem .75rem;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: .9375rem;
+}
+
+.form-input[readonly] {
+  opacity: .7;
+  cursor: not-allowed;
+}
+
+.form-fieldset {
+  border: 2px dashed var(--border);
+  padding: .9rem;
+  margin: .25rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.form-legend {
+  padding: 0 .4rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.form-error {
+  margin: 0;
+  padding: .6rem .8rem;
+  border: 2px solid var(--danger);
+  color: var(--danger);
+  font-size: .875rem;
+  font-weight: 700;
 }
 
 footer {

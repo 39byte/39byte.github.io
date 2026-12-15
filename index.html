@@ -16,12 +16,15 @@
   <header class="top">
     <div class="wrap">
       <a class="logo" href="#" data-profile-handle>39byte</a>
-      <nav aria-label="주요 메뉴">
-        <a href="#about">소개</a>
-        <a href="#projects">프로젝트</a>
-        <a href="#awards">수상</a>
-        <a href="#contact">연락</a>
-      </nav>
+      <div class="top-right">
+        <nav aria-label="주요 메뉴">
+          <a href="#about">소개</a>
+          <a href="#projects">프로젝트</a>
+          <a href="#awards">수상</a>
+          <a href="#contact">연락</a>
+        </nav>
+        <div class="admin-slot" data-admin-slot></div>
+      </div>
     </div>
   </header>
 
@@ -48,7 +51,10 @@
 
     <section id="projects">
       <div class="wrap">
-        <h2>프로젝트</h2>
+        <div class="section-head">
+          <h2>프로젝트</h2>
+          <div class="section-actions" data-project-admin-actions></div>
+        </div>
         <div class="filter-bar">
           <div class="chip-group" role="group" aria-label="주 사용 언어별 프로젝트 분류" data-filter-chips></div>
           <p class="filter-status mono" aria-live="polite" data-filter-status></p>
@@ -79,26 +85,7 @@
     <div class="wrap">© 2026 39byte</div>
   </footer>
 
-  <div class="modal-backdrop" data-project-modal hidden>
-    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
-      <div class="modal-header">
-        <div class="modal-meta">
-          <span class="modal-pill" data-modal-category></span>
-          <span class="modal-pill lang mono" data-modal-language></span>
-        </div>
-        <button type="button" class="modal-close" data-modal-close aria-label="팝업 닫기">×</button>
-      </div>
-      <h3 class="modal-title" id="project-modal-title" data-modal-title></h3>
-      <p class="modal-summary" data-modal-summary></p>
-      <p class="modal-description" data-modal-description></p>
-      <p class="modal-award" data-modal-award hidden></p>
-      <p class="modal-section-label mono">Tech Stack</p>
-      <ul class="skills" aria-label="프로젝트 기술 스택" data-modal-stack></ul>
-      <div class="modal-actions">
-        <a class="btn" href="#" data-modal-repo target="_blank" rel="noopener noreferrer">GitHub 저장소 열기</a>
-      </div>
-    </div>
-  </div>
+  <div data-modal-host></div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

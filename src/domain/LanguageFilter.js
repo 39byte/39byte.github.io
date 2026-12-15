@@ -1,5 +1,5 @@
 import { ALL_LANGUAGES } from "./ProjectCatalog.js";
-import { FilterChip } from "../ui/FilterChip.js";
+import { LanguageFilterChip } from "../ui/LanguageFilterChip.js";
 
 function assertCatalogLike(catalog) {
   const requiredMethods = [
@@ -16,8 +16,8 @@ function assertCatalogLike(catalog) {
 }
 
 /**
- * 주 사용 언어별 분류 상태와 FilterChip 목록을 조율하는 객체.
- * - 카탈로그에서 언어 목록을 덕타이핑으로 수집해 FilterChip을 생성한다.
+ * 주 사용 언어별 분류 상태와 LanguageFilterChip 목록을 조율하는 객체.
+ * - 카탈로그에서 언어 목록을 덕타이핑으로 수집해 LanguageFilterChip을 생성한다.
  * - 존재하지 않는 언어 선택 요청은 거부하고 기존 유효 상태를 유지한다(실패 원자성).
  * - 항상 정확히 1개의 칩만 선택되도록 단일 선택 불변식을 유지한다.
  */
@@ -31,7 +31,7 @@ export class LanguageFilter {
   constructor(
     catalog,
     {
-      chipFactory = (spec) => new FilterChip(spec),
+      chipFactory = (spec) => new LanguageFilterChip(spec),
       onChange = null,
     } = {}
   ) {
@@ -87,7 +87,6 @@ export class LanguageFilter {
       throw new RangeError(`Cannot select unknown language: "${normalized}".`);
     }
 
-    // 모든 검증 통과 후 상태 커밋 (실패 원자성)
     this.#selectedLanguage = normalized;
     for (const chip of this.#chips) {
       chip.setSelected(chip.language === normalized);

@@ -2,7 +2,7 @@ import { ProjectCard } from "./ProjectCard.js";
 import { ALL_LANGUAGES } from "../domain/ProjectCatalog.js";
 
 /**
- * 포트폴리오 화면의 각 섹션(프로필, 필터칩, 프로젝트 그리드, 수상 내역)을
+ * 포트폴리오 화면의 각 섹션(프로필, 관리자 버튼, 필터칩, 프로젝트 그리드, 수상 내역)을
  * 도메인 객체로부터 렌더링하는 뷰 객체.
  */
 export class PortfolioView {
@@ -61,6 +61,30 @@ export class PortfolioView {
     }
   }
 
+  renderAdminChip(adminChip) {
+    const slot = this.#doc.querySelector("[data-admin-slot]");
+    if (!slot) return;
+    slot.replaceChildren(adminChip.render(this.#doc));
+  }
+
+  renderAdminProjectControls({ isAdmin, onAddProject }) {
+    const slot = this.#doc.querySelector("[data-project-admin-actions]");
+    if (!slot) return;
+
+    slot.replaceChildren();
+    if (!isAdmin) {
+      return;
+    }
+
+    const addBtn = this.#doc.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn btn-sm";
+    addBtn.dataset.addProjectBtn = "true";
+    addBtn.textContent = "+ 프로젝트 추가";
+    addBtn.addEventListener("click", () => onAddProject());
+    slot.append(addBtn);
+  }
+
   renderFilterChips(chips) {
     const container = this.#doc.querySelector("[data-filter-chips]");
     if (!container) return;
@@ -71,7 +95,16 @@ export class PortfolioView {
     }
   }
 
-  renderProjects(projects, { selectedLanguage, totalCount, onSelectProject }) {
+  renderProjects(
+    projects,
+    {
+      selectedLanguage,
+      totalCount,
+      isAdmin = false,
+      onSelectProject,
+      onEditProject = null,
+    }
+  ) {
     const grid = this.#doc.querySelector("[data-project-grid]");
     const status = this.#doc.querySelector("[data-filter-status]");
 
@@ -94,7 +127,11 @@ export class PortfolioView {
     }
 
     for (const project of projects) {
-      const card = new ProjectCard(project, { onSelect: onSelectProject });
+      const card = new ProjectCard(project, {
+        onSelect: onSelectProject,
+        isAdmin,
+        onEdit: onEditProject,
+      });
       grid.append(card.render(this.#doc));
     }
   }
