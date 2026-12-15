@@ -130,25 +130,7 @@ flowchart LR
 
 ---
 
-## 4. 동작 확인 결과
-
-자동 테스트(`node --test tests/portfolio.test.mjs`, **12/12 통과**)와 로컬 서버(`http://127.0.0.1:8799`) 브라우저 검증(콘솔 오류 0건, 리소스 16/16 정상 로드)으로 아래 사례를 확인했다.
-
-| 구분 | 확인 사례 (입력·요청 조건) | 예상 결과 | 실제 확인 결과 |
-|---|---|---|---|
-| **정상 동작** | 초기 5개 프로젝트 로드 후 `LanguageFilter` 생성 | 언어 목록 `TypeScript, Python, JavaScript` 파생, 칩 4개(`전체 5`, `TypeScript 2`, `Python 2`, `JavaScript 1`) 생성 | 테스트 통과 및 브라우저에서 4개 칩·5개 카드 정상 렌더링 |
-| **정상 동작** | `"Python"` `FilterChip` 클릭 후 `reset()`(또는 `"전체"` 클릭) | Python 프로젝트 2건(`itda-catchcatch-prelim`, `gnn-fake-review`)만 표시, 칩 1개만 활성 → 복원 시 5건 표시 | 테스트 통과 및 브라우저 상태 문구 `Python · 2 / 5개 프로젝트` → `전체 5개 프로젝트` 확인 |
-| **정상 동작** | `"GNN 가짜 리뷰 탐지"` 카드 클릭 → `ProjectModal.openById("gnn-fake-review")` → 닫기 | 모달 열림, 제목·Python 배지·기술 스택 4개·GitHub 링크 표시, 닫기 시 숨김 | 테스트 통과 및 브라우저 모달 레이아웃·링크(`fake_review`)·닫기 동작 확인 |
-| **경계·예외** | 공백 제목, `javascript:` URL, 제목 빈 `award`로 `Project` 생성 시도 | 생성자 가드에서 `TypeError`/`RangeError` 발생, 잘못된 객체 생성 차단 | 5가지 잘못된 입력 모두 예외로 거부 확인 |
-| **경계 상황** | 초기 프로젝트 5개 모두 `award: null`인 상태에서 수상 내역 조회 | `getAwardedProjects()`가 `[]` 반환, 화면에 빈 상태 안내 표시 | 테스트 `[]` 반환 및 브라우저 `"현재 등록된 수상 내역이 없습니다."` 표시 확인 |
-| **상태 유지** | 중복 ID(`"party-tycoon"`) 추가 시도 / 반환 배열(`getAll()`, `techStack`, `skills`) 외부 변조 | 중복 등록 거부 및 카탈로그 크기 5 유지 / 외부 배열 변조가 내부 상태에 영향 없음 | 거부 후 ID 목록 불변 및 원본 배열 길이·요소 불변 확인 |
-| **상태 유지** | `"TypeScript"` 선택 상태에서 미지원 언어 `"Rust"` 선택 요청 | `RangeError` 거부, 기존 `"TypeScript"` 선택 및 칩 활성화 상태 유지 | 예외 발생 후 `selectedLanguage === "TypeScript"`, 2건 유지 확인 |
-| **상태 유지** | `"party-tycoon"` 모달이 열린 상태에서 없는 ID(`"non-existent"`)·계약 위반 객체 전달 | 예외 거부, 기존 `"party-tycoon"` 모달 열림 상태 유지 | 예외 발생 후 `isOpen === true`, `currentProjectId === "party-tycoon"` 유지 |
-| **덕타이핑·확장** | `Project` 미상속 객체(`oop-study-note`, 계약 메서드 구현) 등록 + 수상 프로젝트(`Go`, 최우수상) 추가 | 기존 코드 수정 없이 카탈로그·언어칩(`Java`, `Go`)·수상 내역·모달에 자동 반영 | 두 확장 케이스 모두 테스트 통과 |
-
----
-
-## 5. 다른 방법과의 비교 (이점·비용·한계)
+## 4. 다른 방법과의 비교 (이점·비용·한계)
 
 - **이점**:
   - 정적 HTML 복사-붙여넣기나 전역 배열+절차적 함수 방식 대비 **데이터와 UI·검증 규칙이 분리**되어, 프로젝트를 하나 추가할 때 `portfolioData.js`에 객체 1개만 추가하면 카드·언어 칩·필터 카운트·팝업·수상 내역이 일관되게 갱신된다.
@@ -159,9 +141,3 @@ flowchart LR
 - **한계**:
   - JavaScript 덕타이핑은 실행 시점(런타임)에 계약 메서드를 검사하므로, Java 인터페이스나 TypeScript 정적 타입처럼 컴파일 시점에 메서드 오타를 잡지는 못한다. (`ProjectCatalog`/`ProjectModal`의 진입 가드와 자동 테스트로 보완했다.)
   - 현재 데이터는 클라이언트 코드(`portfolioData.js`)에 정적으로 포함되어 있어, 브라우저에서 사용자가 직접 프로젝트를 영구 추가·저장하는 기능(백엔드/스토리지)은 범위 밖으로 두었다.
-
----
-
-## 참고 자료
-- 한국외국어대학교 객체지향프로그래밍 강의자료 (Chapter 01–04: Object Model, Encapsulation & Invariants, Object Collaboration & Duck Typing, Inheritance vs Composition)
-- 웹 폰트: Google Fonts (`Space Grotesk`, `Archivo`)
