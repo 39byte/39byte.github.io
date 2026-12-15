@@ -4,7 +4,6 @@ import { Project } from "../domain/Project.js";
 /**
  * 포트폴리오 초기 데이터 생성 팩토리.
  * 기존 정적 HTML에 하드코딩되어 있던 개인 정보와 5개 프로젝트를 도메인 객체로 구성한다.
- * (수상 내역은 현재 비워두어 award: null로 유지한다.)
  */
 export function createInitialProfile() {
   return new Profile({
@@ -72,7 +71,11 @@ export function createInitialProjects() {
       primaryLanguage: "Python",
       techStack: ["Python", "GNN", "SBERT", "Jupyter"],
       repoUrl: "https://github.com/39byte/fake_review",
-      award: null,
+      award: {
+        title: "제2회 수도권 연합 ITDA 데이터사이언스 학술제 장려상 (3위)",
+        year: 2026,
+        organization: "성균관대학교 SW중심대학사업단",
+      },
     }),
     new Project({
       id: "party-tycoon",

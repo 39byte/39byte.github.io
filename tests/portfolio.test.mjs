@@ -112,9 +112,25 @@ describe("2. 경계 및 예외 상황 (Boundary & Invalid Requests)", () => {
     );
   });
 
-  it("초기 프로젝트에 수상 내역이 없는 경계 상황에서 getAwardedProjects()는 빈 배열을 반환한다", () => {
+  it("수상 이력이 있는 프로젝트만 자동 필터링되고, 수상 프로젝트가 없는 경계 상황에서는 빈 배열을 반환한다", () => {
     const catalog = new ProjectCatalog(createInitialProjects());
-    assert.deepEqual(catalog.getAwardedProjects(), []);
+    const awarded = catalog.getAwardedProjects();
+    assert.equal(awarded.length, 1);
+    assert.equal(awarded[0].id, "gnn-fake-review");
+    assert.equal(
+      awarded[0].award.title,
+      "제2회 수도권 연합 ITDA 데이터사이언스 학술제 장려상 (3위)"
+    );
+    assert.equal(awarded[0].award.year, 2026);
+    assert.equal(
+      awarded[0].award.organization,
+      "성균관대학교 SW중심대학사업단"
+    );
+
+    const nonAwardedCatalog = new ProjectCatalog(
+      createInitialProjects().filter((p) => !p.hasAward())
+    );
+    assert.deepEqual(nonAwardedCatalog.getAwardedProjects(), []);
   });
 
   it("잘못된 LanguageFilterChip 인자와 Profile 빈 값을 거부한다", () => {
@@ -404,7 +420,7 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
 
     assert.equal(formModal.isOpen, false);
     assert.equal(catalog.count(), 6);
-    assert.equal(catalog.getAwardedProjects().length, 1);
+    assert.equal(catalog.getAwardedProjects().length, 2);
     assert.equal(
       filter.chips.some((c) => c.language === "Go" && c.count === 1),
       true

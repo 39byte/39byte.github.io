@@ -66,7 +66,7 @@ node --test tests/portfolio.test.mjs
 1. **프로젝트·프로필의 객체화 및 단일 저장소 관리**: 개인 기본 정보(`Profile`)와 프로젝트(`Project`)를 검증 규칙을 가진 객체로 모델링하고, `ProjectCatalog`가 단일 진실 공급원(Single Source of Truth)으로 관리한다.
 2. **주 사용 언어별 분류칩 필터** (`LanguageFilter` + `LanguageFilterChip`): 카탈로그에서 각 프로젝트의 주 사용 언어를 자동 수집해 동일한 형태·동작의 분류칩(`전체`, `TypeScript`, `Python`, `JavaScript`)을 생성하고 단일 선택 규칙으로 필터링한다.
 3. **프로젝트 상세 팝업** (`ProjectDetailModal`): 프로젝트 카드 클릭 시 고유 `id`를 전달받아 저장소에서 조회한 뒤 상세 설명·기술 스택·수상 정보·저장소 링크를 모달로 표시한다.
-4. **수상 내역 자동 파생 표시**: 별도 수상 목록을 중복 관리하지 않고 `ProjectCatalog.getAwardedProjects()`가 수상 정보가 있는 프로젝트만 필터링해 표시한다. (현재 5개 프로젝트는 수상 정보가 비어 있어 빈 상태 안내를 표시하며, 수상 이력이 있는 프로젝트를 추가하면 코드 수정 없이 자동 반영된다.)
+4. **수상 내역 자동 파생 표시**: 별도 수상 목록을 중복 관리하지 않고 `ProjectCatalog.getAwardedProjects()`가 수상 정보가 있는 프로젝트(`GNN 가짜 리뷰 탐지` 등)만 필터링해 수상 내역 섹션에 자동 표시한다. (수상 프로젝트가 없는 경우에도 빈 상태 안내를 안전하게 표시한다.)
 5. **보안 격리된 관리자 추가·수정 모드** (`AdminSession`, `AdminLoginChip`, `AdminLoginModal`, `ProjectFormModal`): 각 프로젝트의 모든 필드를 `private`으로 보호하되, 로컬 테스트 환경에서 관리자 인증을 통과한 경우에만 프로젝트 추가 버튼과 카드 우상단 연필(수정) 버튼이 나타나 프로젝트를 추가·수정할 수 있다.
 
 ---
