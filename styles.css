@@ -1,0 +1,538 @@
+:root {
+  --bg: #FAFAFA;
+  --fg: #09090B;
+  --muted: #475569;
+  --card: #FFFFFF;
+  --border: #18181B;
+  --accent: #2563EB;
+  --on-accent: #FFFFFF;
+  --backdrop: rgba(9, 9, 11, 0.62);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #09090B;
+    --fg: #FAFAFA;
+    --muted: #A1A1AA;
+    --card: #18181B;
+    --border: #FAFAFA;
+    --accent: #60A5FA;
+    --on-accent: #09090B;
+    --backdrop: rgba(0, 0, 0, 0.78);
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.6 "Archivo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+h1, h2, h3, .mono {
+  font-family: "Space Grotesk", "Archivo", "Malgun Gothic", sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  padding: .5rem 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  z-index: 10;
+}
+
+.skip:focus {
+  left: 0;
+}
+
+.wrap {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+@media (min-width: 768px) {
+  .wrap {
+    padding: 0 2rem;
+  }
+}
+
+header.top {
+  border-bottom: 2px solid var(--border);
+}
+
+header.top .wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 3.5rem;
+}
+
+.logo {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: .25rem;
+}
+
+nav a {
+  text-decoration: none;
+  padding: .75rem .75rem;
+  font-weight: 500;
+}
+
+nav a:hover {
+  color: var(--accent);
+}
+
+.hero {
+  padding: 4rem 0 3rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.hero .label {
+  display: inline-block;
+  font-size: .875rem;
+  font-weight: 500;
+  padding: .25rem .625rem;
+  border: 2px solid var(--border);
+  margin-bottom: 1.5rem;
+}
+
+.hero h1 {
+  font-size: clamp(1.75rem, 8.5vw, 6rem);
+  white-space: nowrap;
+  line-height: .95;
+  letter-spacing: -.03em;
+  margin: 0 0 1.5rem;
+  font-weight: 700;
+}
+
+.hero h1 .accent {
+  color: var(--accent);
+}
+
+.hero .slogan {
+  font-family: "Space Grotesk", "Archivo", "Malgun Gothic", sans-serif;
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--fg);
+  margin: 0 0 1rem;
+}
+
+.hero .focus {
+  margin: 0 0 2rem;
+}
+
+.hero p {
+  max-width: 36rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+  margin: 0 0 2rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .75rem 1.25rem;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid var(--border);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 4px 4px 0 var(--border);
+  transition: transform .15s ease, box-shadow .15s ease;
+  cursor: pointer;
+}
+
+.btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--fg);
+  margin-left: .5rem;
+}
+
+section {
+  padding: 3rem 0;
+  border-bottom: 2px solid var(--border);
+}
+
+section h2 {
+  font-size: 1.75rem;
+  margin: 0 0 1.5rem;
+  letter-spacing: -.01em;
+}
+
+section h2::before {
+  content: "/ ";
+  color: var(--accent);
+}
+
+.about-bio {
+  max-width: 40rem;
+  margin: 0;
+}
+
+/* Filter chips */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .45rem .85rem;
+  min-height: 38px;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.chip:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.chip.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.chip-count {
+  display: inline-block;
+  font-size: .75rem;
+  padding: .05rem .35rem;
+  border: 1.5px solid currentColor;
+  line-height: 1.3;
+}
+
+.filter-status {
+  margin: 0;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Project & Award cards */
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  width: 100%;
+  background: var(--card);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--border);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+}
+
+.card .kind {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.award-badge {
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .1rem .45rem;
+  border: 1.5px solid var(--border);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9375rem;
+}
+
+.card-foot {
+  margin-top: auto;
+  padding-top: .75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+}
+
+.card .tags {
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.card-cta {
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.card:hover .card-cta {
+  color: var(--accent);
+}
+
+/* Skills */
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+}
+
+.skills li {
+  border: 2px solid var(--border);
+  padding: .25rem .75rem;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+/* Empty state (Awards / Filter) */
+.empty-state-box {
+  background: var(--card);
+  border: 2px dashed var(--border);
+  padding: 1.5rem;
+}
+
+.empty-state-title {
+  margin: 0 0 .35rem;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.empty-state-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9375rem;
+}
+
+.empty-state {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Project Detail Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--backdrop);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-dialog {
+  width: min(36rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--fg);
+  border: 2px solid var(--border);
+  box-shadow: 8px 8px 0 var(--border);
+  padding: 1.5rem;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+.modal-pill {
+  display: inline-block;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .2rem .55rem;
+  border: 2px solid var(--border);
+  text-transform: uppercase;
+}
+
+.modal-pill.lang {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.modal-close {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.modal-title {
+  margin: 0 0 .5rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.modal-summary {
+  margin: 0 0 1rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.modal-description {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+.modal-award {
+  margin: 0 0 1.25rem;
+  padding: .75rem 1rem;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  font-weight: 700;
+  font-size: .9375rem;
+}
+
+.modal-section-label {
+  margin: 0 0 .5rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.modal-dialog .skills {
+  margin: 0 0 1.5rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+}
+
+footer {
+  padding: 2rem 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn, .card, .chip {
+    transition: none;
+  }
+}
