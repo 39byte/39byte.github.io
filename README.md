@@ -2,15 +2,17 @@
 
 1차 과제에서 정적 HTML 단일 파일로 제작한 개인 포트폴리오를 **JavaScript 객체지향 설계**(ES Modules)로 리팩터링하고, **주 사용 언어별 분류칩 필터**, **프로젝트 상세 팝업**, **수상 내역 자동 파생 표시**, **로컬 테스트 전용 관리자 추가·수정 모드**를 구현한 프로젝트이다.
 
-- **개선 전 비교 기준**: `main` 브랜치 커밋 `f88bd2a` (단일 정적 `index.html`, 인터랙션 없음)
-- **개선 후 작업 브랜치**: `feat/oop-portfolio`
+- **실행 페이지 (GitHub Pages)**: https://39byte.github.io/OOP_Potfolio/
+- **개선 전 비교 기준**: `before` 브랜치 (1차 제출물 커밋 `f88bd2a`, 단일 정적 `index.html`)
+- **개선 후 코드**: `main` 브랜치
+- **개선 전후 변경 비교**: https://github.com/39byte/OOP_Potfolio/compare/before...main
 
 ---
 
 ## 실행 및 검증 방법
 
 ### 1) 브라우저 실행
-GitHub Pages에 게시하거나, 로컬에서 정적 HTTP 서버를 실행해 브라우저로 확인한다. (`<script type="module">`은 브라우저 보안 정책상 `file://` 직접 열기 대신 HTTP 서버 환경에서 실행해야 한다.)
+GitHub Pages(https://39byte.github.io/OOP_Potfolio/)에서 바로 실행하거나, 로컬에서 정적 HTTP 서버를 실행해 브라우저로 확인한다. (`<script type="module">`은 브라우저 보안 정책상 `file://` 직접 열기 대신 HTTP 서버 환경에서 실행해야 한다.)
 
 ```bash
 python -m http.server 8000
@@ -57,7 +59,7 @@ node --test tests/portfolio.test.mjs
 
 ## 1. 어떤 기능을 왜 개선했는가?
 
-### 이전 방식의 한계 (`main` 브랜치 `f88bd2a`)
+### 이전 방식의 한계 (`before` 브랜치 `f88bd2a`)
 - 프로필·프로젝트 5개가 `index.html` 마크업에 정적으로 하드코딩되어 있어, 프로젝트를 추가하거나 수정할 때 HTML 태그 구조를 반복 작성해야 했다.
 - 카드 클릭 시 외부 GitHub 링크로 즉시 이동해 페이지 안에서 프로젝트 상세 설명이나 전체 기술 스택을 살펴보기 어려웠다.
 - 주 사용 언어별 분류 기능이나 수상 내역 표시 섹션이 없었고, 이후 데이터를 추가·수정할 때 검증 규칙(빈 제목, 잘못된 URL, 중복 ID 등)이나 권한을 강제할 장치가 없었다.
@@ -168,7 +170,25 @@ flowchart TB
 
 ---
 
-## 4. 다른 방법과의 비교 (이점·비용·한계)
+## 4. 실제로 어떤 동작을 확인했는가?
+
+자동 테스트(`node --test tests/portfolio.test.mjs`, **16/16 통과**)와 로컬 HTTP 서버 브라우저 검증(콘솔 오류 0건)으로 아래 사례를 확인했다.
+
+| 구분 | 입력·요청 조건 | 예상 결과 | 실제 확인 결과 |
+|---|---|---|---|
+| **정상 동작** | 초기 5개 프로젝트 로드 후 `LanguageFilter` 생성 및 `"Python"` 칩 클릭 → `reset()` | 언어 칩 4개(`전체 5`, `TypeScript 2`, `Python 2`, `JavaScript 1`) 생성, `"Python"` 선택 시 2건(`itda-catchcatch-prelim`, `gnn-fake-review`)만 표시 후 복원 시 5건 표시 | 자동 테스트 및 브라우저에서 칩 활성화(`aria-pressed`), 필터 카운트, 복원 모두 일치 |
+| **정상 동작** | `"GNN 가짜 리뷰 탐지"` 카드 클릭 → `ProjectDetailModal.openById("gnn-fake-review")` → 닫기 | 상세 팝업 열림, 기술 스택(`Python`, `GNN`, `SBERT`, `Jupyter`)·수상 정보·GitHub 링크 표시, 닫기 시 숨김 | 테스트 통과 및 브라우저 모달 렌더링·닫기·포커스 복원 확인 |
+| **정상·경계** | `ProjectCatalog.getAwardedProjects()` 호출 (수상 프로젝트 포함 / 수상 0건 카탈로그) | 수상 포함 시 `gnn-fake-review`(ITDA 장려상 3위, 2026) 1건만 파생, 수상 0건 시 `[]` 반환 | 테스트에서 1건 파생 및 0건 경계 `[]` 반환 확인 |
+| **경계·예외** | 공백 제목, `javascript:` URL, 제목 빈 `award`, 연도 누락 `award`로 `Project` 생성 시도 | 생성자 가드에서 `TypeError`/`RangeError` 발생, 잘못된 객체 생성 차단 | 5가지 잘못된 입력 모두 예외로 거부 확인 |
+| **상태 유지** | 중복 ID(`"nuriye-rental-web-v2"`) 추가 시도 및 반환 스냅샷(`getAll()`, `techStack`, `skills`) 외부 변조 | 중복 등록 거부 후 카탈로그 크기 5 유지, 외부 배열 변조가 내부 상태에 영향 없음 | 거부 후 ID 목록 불변 및 원본 배열 길이·요소 불변 확인 |
+| **상태 유지** | `"TypeScript"` 선택 중 미지원 언어 `"Rust"` 선택 / `"nuriye-rental-web-v2"` 팝업 열림 중 없는 ID(`"non-existent"`)·계약 위반 객체 전달 | 예외로 거부하고 기존 선택 필터(`"TypeScript"`) 및 열려 있던 팝업 상태(`"nuriye-rental-web-v2"`) 유지 | 거부 후 필터 선택·칩 상태·모달 열림 상태 모두 변경 없음 확인 |
+| **상속·덕타이핑** | `new BaseChip()`/`new BaseModal()` 직접 생성 시도 및 `Project` 미상속 객체(`oop-study-note`) 등록·팝업 조회 | 추상 클래스 직접 생성은 `TypeError` 거부, 계약 메서드(`getPrimaryLanguage`, `toDetailView` 등) 구현 객체는 정상 협력 | 추상 생성 차단 및 미상속 객체의 언어칩(`Java`)·팝업 표시 통과 |
+| **관리자 보안** | 공개 환경(`enabled=false`)에서 `AdminLoginChip.click()`, `AdminSession.login()`, `updateAsAdmin()` 호출 | 칩 비활성화(`isDisabled=true`), 클릭 무시(`false`), 로그인·수정 요청 전부 예외 거부 및 원본 유지 | 공개 환경 모든 변경 시도 차단 확인 |
+| **관리자 수정·추가** | 로컬 활성 환경에서 틀린 비밀번호 입력 → 올바른 비밀번호 로그인 → 부분 오류(`repoUrl` 오류) 수정 시도 → 정상 추가(`Go`, 최우수상)·수정 | 틀린 비밀번호 및 부분 오류 수정 거부(기존 `title` 유지, 실패 원자성), 정상 추가·수정 시 언어칩(`Go 1`)·수상 내역·카드 즉시 반영 및 로그아웃 시 관리자 UI 제거 | 자동 테스트 및 브라우저에서 로그인·추가·연필 수정·로그아웃 전 흐름 정상 확인 |
+
+---
+
+## 5. 다른 방법과의 비교 (이점·비용·한계)
 
 - **이점**:
   - 정적 HTML 복사-붙여넣기나 전역 배열+절차적 함수 방식 대비 **데이터·권한 규칙·UI 뼈대가 분리**되어, 프로젝트를 추가·수정할 때 카드·언어 칩·필터 카운트·팝업·수상 내역이 일관되게 갱신된다.

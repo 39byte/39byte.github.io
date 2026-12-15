@@ -167,12 +167,12 @@ describe("3. 상태 유지·실패 원자성 및 방어적 복사 (State Preserv
     const beforeIds = catalog.getAll().map((p) => p.id);
 
     const duplicate = new Project({
-      id: "party-tycoon",
+      id: "nuriye-rental-web-v2",
       title: "중복 테스트",
-      category: "게임",
+      category: "웹 서비스",
       summary: "중복 ID",
-      primaryLanguage: "JavaScript",
-      techStack: ["JavaScript"],
+      primaryLanguage: "TypeScript",
+      techStack: ["TypeScript"],
       repoUrl: "https://github.com/39byte/dup",
     });
 
@@ -225,12 +225,12 @@ describe("3. 상태 유지·실패 원자성 및 방어적 복사 (State Preserv
     const catalog = new ProjectCatalog(createInitialProjects());
     const modal = new ProjectDetailModal(catalog);
 
-    modal.openById("party-tycoon");
+    modal.openById("nuriye-rental-web-v2");
     assert.throws(() => modal.openById("non-existent"), /Project not found/);
     assert.throws(() => modal.open({ id: "broken" }), TypeError);
 
     assert.equal(modal.isOpen, true);
-    assert.equal(modal.currentProjectId, "party-tycoon");
+    assert.equal(modal.currentProjectId, "nuriye-rental-web-v2");
   });
 });
 
@@ -300,10 +300,18 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
     assert.throws(() => session.login("dev-admin"), /비활성화/);
     assert.throws(() => loginModal.open(), /비활성화/);
     assert.throws(
-      () => catalog.updateAsAdmin("party-tycoon", { title: "변조" }, session),
+      () =>
+        catalog.updateAsAdmin(
+          "nuriye-rental-web-v2",
+          { title: "변조" },
+          session
+        ),
       /비활성화/
     );
-    assert.equal(catalog.findById("party-tycoon").title, "정당 키우기");
+    assert.equal(
+      catalog.findById("nuriye-rental-web-v2").title,
+      "누리예 카메라 대여 웹 v2"
+    );
   });
 
   it("로컬 활성 환경에서 틀린 비밀번호는 거부되며, 로그인 성공 후 로그아웃까지 상태가 일관되게 전이된다", () => {
@@ -341,14 +349,14 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
   it("Project.update()는 권한 없는 수정과 부분 오류 수정을 거부하며 실패 원자성을 보장한다", () => {
     const session = new AdminSession({ enabled: true, passcode: "dev-admin" });
     const catalog = new ProjectCatalog(createInitialProjects());
-    const target = catalog.findById("party-tycoon");
+    const target = catalog.findById("nuriye-rental-web-v2");
 
     // 1. 미인증 상태 수정 거부
     assert.throws(
       () => target.update({ title: "무단 수정" }, session),
       /관리자 인증/
     );
-    assert.equal(target.title, "정당 키우기");
+    assert.equal(target.title, "누리예 카메라 대여 웹 v2");
 
     // 2. 인증 후에도 부분 오류(제목은 정상, URL은 잘못됨) 시 원자적으로 거부되어 제목도 유지
     session.login("dev-admin");
@@ -360,15 +368,18 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
         ),
       TypeError
     );
-    assert.equal(target.title, "정당 키우기");
-    assert.equal(target.repoUrl, "https://github.com/39byte/Party_Tycoon");
+    assert.equal(target.title, "누리예 카메라 대여 웹 v2");
+    assert.equal(
+      target.repoUrl,
+      "https://github.com/39byte/Nuriye_Rental_Web_v2"
+    );
 
     // 3. 고유 ID 변경 거부
     assert.throws(
       () => target.update({ id: "another-id" }, session),
       RangeError
     );
-    assert.equal(target.id, "party-tycoon");
+    assert.equal(target.id, "nuriye-rental-web-v2");
   });
 
   it("관리자 모드에서 ProjectFormModal로 프로젝트를 추가·수정하면 카탈로그·언어칩·수상 내역에 자동 반영된다", () => {
@@ -392,11 +403,14 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
 
     assert.ok(formModal instanceof BaseModal);
     // 비관리자 상태에서 카드 연필 버튼 미표시 & 추가 팝업 거부
-    const cardBeforeLogin = new ProjectCard(catalog.findById("party-tycoon"), {
-      onSelect: () => {},
-      isAdmin: session.isAuthenticated(),
-      onEdit: () => {},
-    });
+    const cardBeforeLogin = new ProjectCard(
+      catalog.findById("nuriye-rental-web-v2"),
+      {
+        onSelect: () => {},
+        isAdmin: session.isAuthenticated(),
+        onEdit: () => {},
+      }
+    );
     assert.equal(cardBeforeLogin.showsEditButton, false);
     assert.throws(() => formModal.openForCreate(), /관리자 인증/);
 
@@ -427,7 +441,7 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
     );
 
     // 관리자 모드 카드 연필 버튼 표시 + 수정 팝업으로 기존 프로젝트 내용 수정
-    const target = catalog.findById("party-tycoon");
+    const target = catalog.findById("nuriye-rental-web-v2");
     const cardAfterLogin = new ProjectCard(target, {
       onSelect: () => {},
       isAdmin: session.isAuthenticated(),
@@ -437,23 +451,23 @@ describe("5. 관리자 모드·권한 가드·추가/수정 실패 원자성 (Ad
 
     formModal.openForEdit(target);
     assert.equal(formModal.mode, "edit");
-    assert.equal(formModal.editingProjectId, "party-tycoon");
+    assert.equal(formModal.editingProjectId, "nuriye-rental-web-v2");
 
     formModal.submitFormData({
-      id: "party-tycoon",
-      title: "정당 키우기 v2",
-      category: "게임",
-      primaryLanguage: "JavaScript",
-      techStack: "JavaScript, HTML, CSS",
-      summary: "턴제 정치 시뮬레이션 웹 게임 개편판.",
-      description: "UI와 밸런스를 개선한 버전.",
-      repoUrl: "https://github.com/39byte/Party_Tycoon",
+      id: "nuriye-rental-web-v2",
+      title: "누리예 카메라 대여 웹 v2.1",
+      category: "웹 서비스",
+      primaryLanguage: "TypeScript",
+      techStack: "TypeScript, React, Web",
+      summary: "사진 동아리 카메라 대여 신청·관리 웹사이트 개편판.",
+      description: "예약 관리 흐름을 개선한 버전.",
+      repoUrl: "https://github.com/39byte/Nuriye_Rental_Web_v2",
       awardTitle: "",
       awardYear: "",
       awardOrganization: "",
     });
 
-    assert.equal(target.title, "정당 키우기 v2");
-    assert.deepEqual(target.techStack, ["JavaScript", "HTML", "CSS"]);
+    assert.equal(target.title, "누리예 카메라 대여 웹 v2.1");
+    assert.deepEqual(target.techStack, ["TypeScript", "React", "Web"]);
   });
 });
